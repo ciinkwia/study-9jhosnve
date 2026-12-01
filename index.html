@@ -1,0 +1,267 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex, nofollow"><style>body{margin:0}</style>
+<title>NUR 522 Final Practice</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one column like a pharmacy label sheet. Two views (Listen / Practice) switched by a tab bar; one question card at a time. */
+:root{
+  --bg:#f6f5f1; --paper:#ffffff; --ink:#1d2321; --muted:#5d6764; --line:#d9dcd6;
+  --accent:#b4530f; --accent-soft:#fbeee2; --good:#1f7a4d; --good-soft:#e3f3ea; --bad:#b42318; --bad-soft:#fbe7e5;
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --body:"Source Sans 3","Segoe UI",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141716; --paper:#1d2120; --ink:#e9ece8; --muted:#a2aba7; --line:#333a38;
+  --accent:#f0954d; --accent-soft:#3a2617; --good:#5cc58e; --good-soft:#163024; --bad:#f2837a; --bad-soft:#3a1c1a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141716; --paper:#1d2120; --ink:#e9ece8; --muted:#a2aba7; --line:#333a38;
+  --accent:#f0954d; --accent-soft:#3a2617; --good:#5cc58e; --good-soft:#163024; --bad:#f2837a; --bad-soft:#3a1c1a; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5}
+.wrap{max-width:760px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+.wrap>*{min-width:0}
+.view{grid-template-columns:minmax(0,1fr)}
+[hidden]{display:none!important}
+header{display:grid;gap:6px}
+.rx{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(28px,6vw,40px);line-height:1.1;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-weight:700;font-size:20px;margin:0}
+.sub{color:var(--muted);margin:0;max-width:62ch}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line)}
+.tab{font:700 16px var(--display);background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:10px 14px;cursor:pointer;margin-bottom:-1px}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.view{display:grid;gap:18px}
+.picker{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:600 14px var(--body);border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:7px 14px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.chip.final{border-color:var(--accent);color:var(--accent)}
+.chip.final[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.chip:disabled{opacity:.45;cursor:default}
+.chip .pct{font:500 12px var(--mono);opacity:.75;margin-left:6px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;font:500 13px var(--mono);color:var(--muted);flex-wrap:wrap}
+.track{height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:22px clamp(16px,4vw,28px);display:grid;gap:16px;min-width:0}
+.topic{font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.stem{font-size:19px;font-weight:600;margin:0}
+.choices{display:grid;gap:8px}
+.choice{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start;text-align:left;font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;padding:11px 12px;cursor:pointer}
+.choice:hover:not(:disabled){border-color:var(--ink)}
+.choice .l{font:500 14px var(--mono);border:1px solid var(--line);border-radius:6px;text-align:center;line-height:24px}
+.choice.right{background:var(--good-soft);border-color:var(--good)}
+.choice.right .l{background:var(--good);color:var(--paper);border-color:var(--good)}
+.choice.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.choice.wrong .l{background:var(--bad);color:var(--paper);border-color:var(--bad)}
+.choice:disabled{cursor:default}
+.why{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 14px;border-radius:0 8px 8px 0}
+.why b{font-family:var(--display)}
+.verdict{font:700 15px var(--display)}
+.verdict.ok{color:var(--good)} .verdict.no{color:var(--bad)}
+textarea{width:100%;box-sizing:border-box;min-height:120px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
+.keys{margin:6px 0 0;padding-left:20px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.btn{font:700 15px var(--display);background:var(--ink);color:var(--paper);border:0;border-radius:8px;padding:11px 18px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.4;cursor:default}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.score{font-family:var(--display);font-weight:800;font-size:48px;margin:0}
+.miss{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.miss li{border-top:1px solid var(--line);padding-top:10px}
+.small{font-size:14px;color:var(--muted)}
+.src{font:400 12px var(--mono);color:var(--muted)}
+.eps{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.ep{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:8px;min-width:0}
+.ep-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.ep-num{font:500 12px var(--mono);color:var(--accent);letter-spacing:.08em}
+.ep-title{font:700 17px var(--display)}
+.ep-meta{font:500 12px var(--mono);color:var(--muted)}
+.ep audio{width:100%}
+.done-tag{font:500 11px var(--mono);color:var(--good);border:1px solid var(--good);border-radius:999px;padding:1px 8px}
+.linkbtn{font:600 14px var(--body);background:none;border:0;color:var(--accent);cursor:pointer;padding:0;text-align:left}
+details.ask{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+details.ask summary{cursor:pointer;font:700 16px var(--display)}
+details.ask ol{padding-left:20px;margin:10px 0 0;display:grid;gap:6px}
+.tip{background:var(--accent-soft);border-radius:10px;padding:12px 16px}
+@media (prefers-reduced-motion: reduce){.track i{transition:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="rx">NUR 522 · Advanced Pharmacology · Modules IX–XIII</div>
+    <h1>Final exam practice</h1>
+    <p class="sub">Listen to each unit, then drill it with questions. Finish with the 50-question practice final. Every answer explains why.</p>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-listen" aria-controls="listen">Listen</button>
+    <button class="tab" role="tab" id="tab-practice" aria-controls="practice">Practice</button>
+  </div>
+
+  <section class="view" id="listen" role="tabpanel" aria-labelledby="tab-listen">
+    <div class="tip small"><b>How to use this:</b> listen to one unit, then tap <b>Drill this unit</b>. Answer out loud during the spoken quiz pauses at the end of each episode. The player remembers where you stopped.</div>
+    <ul class="eps" id="eps"></ul>
+  </section>
+
+  <section class="view" id="practice" role="tabpanel" aria-labelledby="tab-practice">
+    <div class="picker" id="picker" role="group" aria-label="Choose what to practice"></div>
+    <div class="bar"><span id="where">Loading questions…</span><span id="tally"></span></div>
+    <div class="track"><i id="prog"></i></div>
+    <div id="stage"></div>
+  </section>
+
+  <details class="ask">
+    <summary>Ask your instructor about these</summary>
+    <p class="small">The study guide and slides don't settle these. The audio and questions teach the answer shown in bold, and avoid testing the disputed part.</p>
+    <ol>
+      <li>COPD: older GOLD groups A–D or newer A, B, E? <b>Both are taught.</b></li>
+      <li>Asthma: classic step ladder or the 2020 update? <b>Classic taught, update mentioned.</b></li>
+      <li>STIs: course slides list azithromycin or doxycycline for chlamydia and ceftriaxone + azithromycin for gonorrhea. CDC 2021: <b>doxycycline 7 days; ceftriaxone 500 mg IM alone.</b></li>
+      <li>H. pylori: which regimen and length? <b>Triple therapy, then bismuth quadruple; 14 days.</b></li>
+      <li>C. diff: slides list metronidazole; current guidelines prefer <b>fidaxomicin or oral vancomycin.</b></li>
+      <li>Metronidazole + alcohol: <b>avoid during and 72 hours after</b> (drug label). CDC 2021 dropped this.</li>
+      <li>TSH recheck after starting or changing levothyroxine: study guide <b>4–6 weeks</b>; slides 6–8.</li>
+      <li>Acetaminophen max: <b>4 g per day</b>, less with liver disease or alcohol use.</li>
+      <li>Gout: <b>3 or more attacks a year</b> → urate-lowering drug.</li>
+      <li>Table 48.3 diabetes targets: <b>A1C under 7%, fasting 80–130, after meals under 180</b> (ADA). Read the table once for BP and lipid lines.</li>
+      <li>Table 78.1 UTI first-line: <b>nitrofurantoin, TMP-SMX (low resistance), fosfomycin.</b></li>
+      <li>An instructor slide says tetracyclines and aminoglycosides block cell walls. They block <b>protein synthesis</b>.</li>
+      <li>"Reduces symptoms, not prostate size" is true for <b>alpha blockers</b> (tamsulosin). <b>Finasteride shrinks</b> the prostate.</li>
+      <li>Estrogen boxed warning: FDA moved to remove most of it in late 2025. <b>The textbook's 4-part warning is taught.</b></li>
+    </ol>
+  </details>
+</div>
+
+<script>
+let DATA=null, mode=null, deck=[], idx=0, results=[];
+const $=s=>document.querySelector(s);
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const missed=()=>new Set(store.get('missed')||[]);
+const saveMissed=s=>store.set('missed',[...s]);
+
+/* ---------- tabs ---------- */
+function showView(v){
+  ['listen','practice'].forEach(n=>{$('#'+n).hidden=n!==v; $('#tab-'+n).setAttribute('aria-selected',String(n===v))});
+  if(location.hash!=='#'+v) history.replaceState(null,'','#'+v);
+}
+$('#tab-listen').onclick=()=>showView('listen');
+$('#tab-practice').onclick=()=>showView('practice');
+window.addEventListener('hashchange',()=>showView(location.hash==='#practice'?'practice':'listen'));
+
+/* ---------- listen ---------- */
+function drawEpisodes(){
+  const ul=$('#eps'); ul.innerHTML='';
+  DATA.audio.forEach(a=>{
+    const li=document.createElement('li'); li.className='ep';
+    const heard=store.get('heard:'+a.id);
+    const unit=DATA.episodes.find(e=>e.id===a.id);
+    li.innerHTML=`<div class="ep-top"><div><div class="ep-num">EPISODE ${a.id.slice(1)}</div><div class="ep-title">${esc(a.title)}</div></div>
+      <span class="ep-meta">${a.minutes} min ${heard?'<span class="done-tag">Listened</span>':''}</span></div>
+      <audio id="au-${a.id}" controls preload="none" src="${esc(a.file)}"></audio>
+      ${unit?`<button class="linkbtn" id="drill-${a.id}">Drill this unit →</button>`:`<button class="linkbtn" id="drill-${a.id}">Take the practice final →</button>`}`;
+    ul.appendChild(li);
+    const au=li.querySelector('audio'), key='pos:'+a.id;
+    au.addEventListener('loadedmetadata',()=>{const p=store.get(key); if(p&&p<au.duration-10) au.currentTime=p});
+    let last=0; au.addEventListener('timeupdate',()=>{if(Math.abs(au.currentTime-last)>5){last=au.currentTime; store.set(key,au.currentTime)}});
+    au.addEventListener('ended',()=>{store.set('heard:'+a.id,true); store.set(key,0); drawEpisodes()});
+    au.addEventListener('play',()=>document.querySelectorAll('.ep audio').forEach(o=>{if(o!==au) o.pause()}));
+    li.querySelector('.linkbtn').onclick=()=>{showView('practice'); start(unit?a.id:'final')};
+  });
+}
+
+/* ---------- practice ---------- */
+function best(key){const b=store.get('best:'+key); return b==null?'':`<span class="pct">${b}%</span>`}
+function drawPicker(){
+  const p=$('#picker'); p.innerHTML='';
+  const mk=(key,label,cls='',disabled=false)=>{const b=document.createElement('button'); b.className='chip '+cls; b.id='pick-'+key; b.disabled=disabled; b.setAttribute('aria-pressed',String(mode===key)); b.innerHTML=esc(label)+(key==='missed'?'':best(key)); b.onclick=()=>start(key); p.appendChild(b)};
+  mk('final','Practice final · 50','final');
+  const m=missed().size; mk('missed',`Redo missed · ${m}`,'',m===0);
+  DATA.episodes.forEach(e=>mk(e.id,e.short));
+}
+function start(key){
+  mode=key; idx=0; results=[];
+  const Q=DATA.questions;
+  if(key==='final'){
+    const mc=[]; DATA.episodes.forEach(e=>mc.push(...shuffle(Q.filter(q=>q.episode===e.id&&q.type==='mc')).slice(0,e.examWeight)));
+    deck=[...shuffle(mc).slice(0,49), shuffle(Q.filter(q=>q.type==='short'))[0]];
+  } else if(key==='missed'){
+    const m=missed(); deck=shuffle(Q.filter(q=>m.has(q.id)));
+    if(!deck.length){mode=null; drawPicker(); $('#stage').innerHTML='<section class="card"><p class="stem">No missed questions right now.</p></section>'; return}
+  } else {
+    const qs=Q.filter(q=>q.episode===key);
+    deck=[...shuffle(qs.filter(q=>q.type==='mc')), ...qs.filter(q=>q.type==='short')];
+  }
+  drawPicker(); show();
+}
+function header(){
+  const done=results.filter(Boolean).length, right=results.filter(r=>r&&r.ok).length;
+  const name=mode==='final'?'Practice final':mode==='missed'?'Redo missed':DATA.episodes.find(e=>e.id===mode).title;
+  $('#where').textContent=`${name} · Question ${Math.min(idx+1,deck.length)} of ${deck.length}`;
+  $('#tally').textContent=done?`${right}/${done} correct`:'';
+  $('#prog').style.width=(100*idx/deck.length)+'%';
+}
+function record(q,ok){const m=missed(); ok?m.delete(q.id):m.add(q.id); saveMissed(m); const c=$('#pick-missed'); if(c){c.textContent='Redo missed · '+m.size; c.disabled=m.size===0}}
+function show(){
+  header();
+  if(idx>=deck.length) return finish();
+  const q=deck[idx], st=$('#stage'), unit=DATA.episodes.find(e=>e.id===q.episode);
+  if(q.type==='mc'){
+    const letters=Object.keys(q.choices);
+    st.innerHTML=`<section class="card" aria-live="polite">
+      <div class="topic">${esc(unit.short)} · ${esc(q.topic)}</div>
+      <p class="stem">${esc(q.stem)}</p>
+      <div class="choices">${letters.map(L=>`<button class="choice" id="c-${L}" data-l="${L}"><span class="l">${L}</span><span>${esc(q.choices[L])}</span></button>`).join('')}</div>
+      <div id="fb"></div>
+      <div class="row"><span class="src">${q.source?'Source: '+esc(q.source):''}</span><button class="btn" id="next" disabled>Next</button></div></section>`;
+    st.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{
+      const pick=b.dataset.l, ok=pick===q.answer;
+      st.querySelectorAll('.choice').forEach(x=>{x.disabled=true; if(x.dataset.l===q.answer) x.classList.add('right')});
+      if(!ok) b.classList.add('wrong');
+      results[idx]={ok,q,pick}; record(q,ok);
+      $('#fb').innerHTML=`<div class="why"><div class="verdict ${ok?'ok':'no'}">${ok?'Correct':'Not quite. The answer is '+q.answer+'.'}</div>${esc(q.rationale)}</div>`;
+      $('#next').disabled=false; $('#next').focus(); header();
+    });
+  } else {
+    st.innerHTML=`<section class="card">
+      <div class="topic">${esc(unit.short)} · Short answer</div>
+      <p class="stem">${esc(q.stem)}</p>
+      <label class="small" for="sa">Write your answer, then check it against the model answer.</label>
+      <textarea id="sa"></textarea>
+      <div id="fb"></div>
+      <div class="row"><button class="btn ghost" id="reveal">Show model answer</button><button class="btn" id="next" disabled>Next</button></div></section>`;
+    $('#reveal').onclick=()=>{
+      $('#fb').innerHTML=`<div class="why"><b>Model answer</b><br>${esc(q.model_answer)}<ul class="keys">${(q.key_points||[]).map(k=>`<li>${esc(k)}</li>`).join('')}</ul>
+        <div class="row" style="margin-top:10px"><span class="small">Did you hit the key points?</span><span style="display:flex;gap:8px"><button class="btn ghost" id="sa-yes">Mostly yes</button><button class="btn ghost" id="sa-no">Not yet</button></span></div></div>`;
+      $('#reveal').disabled=true;
+      const mark=ok=>{results[idx]={ok,q,pick:ok?'self: yes':'self: no'}; record(q,ok); $('#next').disabled=false; $('#next').focus(); header()};
+      $('#sa-yes').onclick=()=>mark(true); $('#sa-no').onclick=()=>mark(false);
+    };
+  }
+  $('#next').onclick=()=>{idx++; show()};
+}
+function finish(){
+  const right=results.filter(r=>r&&r.ok).length, pct=Math.round(100*right/deck.length);
+  if(mode!=='missed'){const prev=store.get('best:'+mode); if(prev==null||pct>prev) store.set('best:'+mode,pct)}
+  drawPicker(); $('#prog').style.width='100%';
+  const miss=results.filter(r=>r&&!r.ok);
+  let byUnit='';
+  if(mode==='final'){
+    const rows=DATA.episodes.map(e=>{const rs=results.filter(r=>r&&r.q.episode===e.id); const ok=rs.filter(r=>r.ok).length; return {e,ok,n:rs.length}}).filter(x=>x.n).sort((a,b)=>a.ok/a.n-b.ok/b.n);
+    byUnit=`<div><div class="topic">By unit, weakest first</div>${rows.map(x=>`<div class="row small"><span>${esc(x.e.short)}</span><span class="src">${x.ok}/${x.n}</span></div>`).join('')}</div>`;
+  }
+  $('#stage').innerHTML=`<section class="card">
+    <div class="topic">Done</div><p class="score">${right} / ${deck.length} · ${pct}%</p>
+    <div class="row"><button class="btn" id="again">${mode==='missed'?'Go again':'Try again'}</button><span class="small">${miss.length?miss.length+' to review below. They are saved under Redo missed.':'Nothing missed.'}</span></div>
+    ${byUnit}
+    ${miss.length?`<ul class="miss">${miss.map(r=>`<li><div class="topic">${esc(r.q.topic||'Short answer')}</div><div><b>${esc(r.q.stem)}</b></div><div class="small">${r.q.type==='mc'?'Answer: '+r.q.answer+'. '+esc(r.q.choices[r.q.answer])+'. '+esc(r.q.rationale):esc(r.q.model_answer)}</div></li>`).join('')}</ul>`:''}</section>`;
+  $('#again').onclick=()=>start(mode);
+}
+
+showView(location.hash==='#practice'?'practice':'listen');
+fetch('quiz-data.json').then(r=>r.json()).then(d=>{DATA=d; drawEpisodes(); drawPicker(); start('final')})
+  .catch(()=>{$('#where').textContent='Could not load the questions. Reload the page to try again.'});
+</script>
+
+</html>
