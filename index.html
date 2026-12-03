@@ -82,6 +82,30 @@ details.ask{background:var(--paper);border:1px solid var(--line);border-radius:1
 details.ask summary{cursor:pointer;font:700 16px var(--display)}
 details.ask ol{padding-left:20px;margin:10px 0 0;display:grid;gap:6px}
 .tip{background:var(--accent-soft);border-radius:10px;padding:12px 16px}
+.words{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.word{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:8px;min-width:0}
+.word.ok,.word.fixed{border-color:var(--good)} .word.bad{border-color:var(--bad);background:var(--bad-soft)}
+.fixbox{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.tr{position:relative;max-height:55vh;overflow-y:auto;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 8px;overscroll-behavior:contain}
+.th{font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);padding:14px 4px 4px}
+.ts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 8px;border-radius:8px;cursor:pointer;font-size:17px;line-height:1.45}
+.ts .tt{flex:1 1 220px;min-width:0}
+.ts.now{background:var(--accent-soft)}
+.more{font:700 20px var(--display);line-height:1;min-width:40px;min-height:40px;border:0;background:transparent;color:var(--muted);border-radius:8px;cursor:pointer}
+.rtbox{display:grid;gap:8px;margin:0 8px 8px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.back{position:sticky;bottom:6px;margin-left:auto;display:block;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.tbtn{min-height:40px}
+.fixbox .note.typed{flex:1 1 150px;width:auto;min-width:0}
+.w-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.w-name{font:700 18px var(--display)}
+.w-say{font:500 14px var(--mono);color:var(--accent)}
+.w-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.play{font:600 14px var(--body);border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer}
+.play.on{border-color:var(--accent);color:var(--accent)}
+.mark{font:700 14px var(--display);border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer}
+.mark.ok[aria-pressed="true"]{background:var(--good);border-color:var(--good);color:var(--paper)}
+.mark.bad[aria-pressed="true"]{background:var(--bad);border-color:var(--bad);color:var(--paper)}
+.note{width:100%;box-sizing:border-box;font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 @media (prefers-reduced-motion: reduce){.track i{transition:none}}
 </style>
 
@@ -95,6 +119,7 @@ details.ask ol{padding-left:20px;margin:10px 0 0;display:grid;gap:6px}
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" id="tab-listen" aria-controls="listen">Listen</button>
     <button class="tab" role="tab" id="tab-practice" aria-controls="practice">Practice</button>
+    <button class="tab" role="tab" id="tab-words" aria-controls="words" hidden>Check words</button>
   </div>
 
   <section class="view" id="listen" role="tabpanel" aria-labelledby="tab-listen">
@@ -107,6 +132,21 @@ details.ask ol{padding-left:20px;margin:10px 0 0;display:grid;gap:6px}
     <div class="bar"><span id="where">Loading questions…</span><span id="tally"></span></div>
     <div class="track"><i id="prog"></i></div>
     <div id="stage"></div>
+  </section>
+
+  <section class="view" id="words" role="tabpanel" aria-labelledby="tab-words">
+    <div class="tip small"><b>Help fix the audio:</b> tap each clip to hear how the episode says the word. The right way to say it is in orange. Tap a clip. If it sounds wrong, tap <b>Wrong</b>, pick the version that sounds right, and the episode fixes itself.</div>
+    <div class="row">
+      <div class="picker" role="group" aria-label="Which words to show">
+        <button class="chip" id="wf-todo" aria-pressed="true">To check</button>
+        <button class="chip" id="wf-bad" aria-pressed="false">Wrong</button>
+        <button class="chip" id="wf-all" aria-pressed="false">All</button>
+      </div>
+      <button class="btn" id="w-send">Send list</button>
+    </div>
+    <div class="bar"><span id="w-count">Loading words…</span><span id="w-sent" aria-live="polite"></span></div>
+    <div class="track"><i id="w-prog"></i></div>
+    <ul class="words" id="wlist"></ul>
   </section>
 
   <details class="ask">
@@ -145,32 +185,318 @@ const saveMissed=s=>store.set('missed',[...s]);
 
 /* ---------- tabs ---------- */
 function showView(v){
-  ['listen','practice'].forEach(n=>{$('#'+n).hidden=n!==v; $('#tab-'+n).setAttribute('aria-selected',String(n===v))});
+  if(v!=='words') clipStop();
+  ['listen','practice','words'].forEach(n=>{$('#'+n).hidden=n!==v; $('#tab-'+n).setAttribute('aria-selected',String(n===v))});
   if(location.hash!=='#'+v) history.replaceState(null,'','#'+v);
 }
 $('#tab-listen').onclick=()=>showView('listen');
 $('#tab-practice').onclick=()=>showView('practice');
-window.addEventListener('hashchange',()=>showView(location.hash==='#practice'?'practice':'listen'));
+$('#tab-words').onclick=()=>showView('words');
+/* Word fixing and sentence re-recording need the aliika-pron server, which is not deployed (ciinkwia, 2026-12-02).
+   With FIX_ON false the Check words tab is hidden, no key is read and the server is never called. */
+const FIX_ON=false;
+const viewFromHash=()=>(FIX_ON?['#practice','#words']:['#practice']).includes(location.hash)?location.hash.slice(1):'listen';
+window.addEventListener('hashchange',()=>showView(viewFromHash()));
+
+/* ---------- check words ---------- */
+let WORDS=[], wfilter='todo';
+/* The fix server. Everything works without it: with no manifest, all audio comes from the files in this repo. */
+const API=location.hostname==='localhost'?'http://localhost:8787':'https://aliika-pron.fly.dev';
+let MAN={eps:{},fixes:{}};
+/* Shared key: arrives once as #k=... in the link, is kept in this browser, and is removed from the address bar. */
+let FIXKEY=null;
+if(FIX_ON) try{
+  const m=location.hash.match(/(?:^#|&)k=([^&]+)/);
+  if(m){localStorage.setItem('fixkey',decodeURIComponent(m[1])); const rest=location.hash.replace(/(^#|&)k=[^&]*&?/,'$1').replace(/[&#]$/,''); history.replaceState(null,'',location.pathname+location.search+(rest==='#'?'':rest))}
+  FIXKEY=localStorage.getItem('fixkey')||null;
+}catch(e){}
+const keyHdr=()=>({'X-Fix-Key':FIXKEY});
+let manRetried=false;
+async function loadManifestOnce(){
+  if(!FIXKEY) return false;
+  const ac=new AbortController(), t=setTimeout(()=>ac.abort(),5000);
+  try{const r=await fetch(API+'/api/manifest',{signal:ac.signal,cache:'no-store',headers:keyHdr()}); if(!r.ok) throw new Error('bad'); const j=await r.json(); MAN={...j,eps:j.eps||{},fixes:j.fixes||{},retakes:j.retakes||{}}; MANOK=true; return true}
+  catch(e){MANOK=false; return false} // keep the previous manifest
+  finally{clearTimeout(t)}
+}
+const redrawAll=()=>{if(DATA){if(!anyPlaying()) drawEpisodes(); if(WORDS.length) drawWords()}};
+async function loadManifest(){
+  const ok=await loadManifestOnce();
+  if(!ok&&FIXKEY&&!manRetried){manRetried=true; setTimeout(async()=>{if(await loadManifestOnce()) redrawAll()},4000)}
+  return ok;
+}
+const epSrc=id=>MAN.eps[id]?.url||('audio/'+DATA.audio.find(a=>a.id===id).file.split('/').pop());
+/* original episode time -> time in the patched file */
+function mapT(id,t){let d=0; for(const p of MAN.eps[id]?.patches||[]){ if(t>=p.b) d+=p.len-(p.b-p.a); else if(t>p.a) return p.a+d; } return t+d}
+const patchAt=(id,t)=>(MAN.eps[id]?.patches||[]).find(p=>p.a<=t&&t<p.b)||null;
+const anyPlaying=()=>[...document.querySelectorAll('.ep audio')].some(a=>!a.paused);
+async function refresh(){ // after a fix finishes: new manifest, then new episode players unless one is playing
+  await loadManifest();
+  if(DATA&&!anyPlaying()) drawEpisodes();
+  drawWords();
+}
+
+const clip=new Audio(); clip.preload='auto'; let clipBtn=null, clipTimer=null, clipTo=null;
+function clipStop(){clip.pause(); clearTimeout(clipTimer); clipTo=null; if(clipBtn) clipBtn.classList.remove('on'); clipBtn=null}
+clip.addEventListener('ended',clipStop);
+clip.addEventListener('timeupdate',()=>{if(clipTo!=null&&clip.currentTime>=clipTo) clipStop()});
+clip.addEventListener('error',async()=>{
+  const src=clip.src; clipStop(); let msg='Could not play';
+  if(src.includes('/api/say')){try{const r=await fetch(src,{headers:keyHdr()}); if(r.status===429) msg='Daily limit reached'}catch(e){}}
+  $('#w-sent').textContent=msg;
+});
+function playSpan(url,from,to,btn){ // to = null plays to the end
+  clipStop(); $('#w-sent').textContent='';
+  document.querySelectorAll('.ep audio').forEach(o=>o.pause());
+  const full=new URL(url,location.href).href;
+  from=Math.max(0,from); clipBtn=btn; btn.classList.add('on');
+  // stops when playback reaches `to` (timeupdate); the timer is only a long safety net
+  const go=()=>{clipTo=to; clip.currentTime=from; clip.play().catch(()=>{}); clearTimeout(clipTimer); clipTimer=setTimeout(clipStop,(to==null?600:(to-from)+20)*1000)};
+  if(clip.src!==full){clip.src=full; clip.addEventListener('loadedmetadata',go,{once:true}); clip.load()} else go();
+}
+function playClip(c,btn){
+  const p=patchAt(c.ep,c.s), url=epSrc(c.ep);
+  if(p){const a=mapT(c.ep,p.a); playSpan(url,a,a+p.len,btn)} // a fixed sentence plays whole
+  else playSpan(url,mapT(c.ep,c.s)-1.2,mapT(c.ep,c.e)+0.6,btn);
+}
+const keep=new Set(); // words marked Wrong (or just fixed) this visit stay in "To check"
+const lastClip={}, fixState={}; // lastClip: clip index she played last per word; fixState: busy/error/typed text per word
+const marks=()=>store.get('wordmarks')||{};
+function setMark(word,val,note){const m=marks(); if(val==null) delete m[word]; else m[word]={v:val,note:note??(m[word]?.note||'')}; store.set('wordmarks',m)}
+/* what a word counts as: the server is truth for fixes; local marks keep OK / Wrong / Fixed */
+function effMark(w){const f=MAN.fixes[w.word]; if(f?.status==='kept') return 'fixed'; if(f?.status==='trial') return 'bad'; return marks()[w.word]?.v}
+function wcount(){
+  const eff=WORDS.map(effMark), done=eff.filter(Boolean).length, bad=eff.filter(v=>v==='bad').length, fixed=eff.filter(v=>v==='fixed').length;
+  $('#w-count').textContent=`${done} of ${WORDS.length} checked · ${bad} wrong · ${fixed} fixed`;
+  $('#w-prog').style.width=(WORDS.length?100*done/WORDS.length:0)+'%';
+}
+const NOFIX=new Set(['nph']); // its sentences say "N-P-H", so a respelling would never match
+const RESPELL_OK=s=>s.length<=40&&/^[A-Za-z]+(?:[- ][A-Za-z]+)*$/.test(s);
+async function api(path,body){
+  let r; try{r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json',...keyHdr()},body:JSON.stringify(body)})}catch(e){throw new Error('offline')}
+  const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.error||'failed'); return j;
+}
+/* Polls until the job finishes. Network blips are retried with backoff; a 404 means the server forgot the job. */
+async function pollJob(id,onStep){
+  let bad=0;
+  for(;;){
+    let j;
+    try{
+      const r=await fetch(API+'/api/job/'+id,{cache:'no-store',headers:keyHdr()});
+      if(r.status===404) throw new Error('gone');
+      if(!r.ok) throw new Error('http');
+      j=await r.json(); bad=0;
+    }catch(e){
+      if(e.message==='gone') throw e;
+      if(++bad>25) throw new Error('failed');
+      await new Promise(s=>setTimeout(s,Math.min(10000,1000*bad))); continue;
+    }
+    if(j.status==='done') return j; if(j.status==='error') throw new Error(j.error||'failed');
+    if(onStep&&j.step) onStep(j.step);
+    await new Promise(s=>setTimeout(s,2000));
+  }
+}
+function setBusy(word,msg){const s=fixState[word]; if(s) s.busy=msg; const el=document.querySelector(`[data-busy="${CSS.escape(word)}"]`); if(el) el.textContent=msg}
+const failText=e=>e.message==='daily limit'?'Daily limit reached. Try again tomorrow.':"That didn't work. Try again.";
+async function runJob(word,start,wait,after){
+  fixState[word]={...fixState[word],busy:wait,err:null,note:null}; drawWords();
+  try{
+    const r=await start(); const j=await pollJob(r.job,s=>setBusy(word,s));
+    await refresh(); if(after) after();
+    fixState[word]={typed:fixState[word]?.typed,note:j.failed?`${j.failed} sentence${j.failed>1?'s':''} could not be redone. Tap Undo, then try again.`:null};
+  }catch(e){
+    fixState[word]={...fixState[word],busy:null,err:e.message==='gone'?null:failText(e)};
+    await refresh(); // always settle on what the server says
+  }
+  drawWords();
+}
+function useVersion(w,body){
+  const c=w.clips[lastClip[w.word]||0];
+  runJob(w.word,()=>api('/api/fix',{word:w.word,...body,ep:c.ep,s:c.s}),'Fixing… about 30 seconds');
+}
+function fixBox(w){
+  const st=fixState[w.word]||{}, fx=MAN.fixes[w.word];
+  if(st.busy) return `<div class="fixbox"><span class="small" data-busy="${esc(w.word)}">${esc(st.busy)}</span></div>`;
+  const err=st.err?`<span class="small" style="color:var(--bad)">${esc(st.err)}</span>`:'';
+  if(fx?.status==='trial') return `<div class="fixbox"><span class="small">Fixed sentence is ready. Listen, then keep it or undo it.</span>
+    <div class="w-row"><button class="play" data-hear>▶ Hear the fixed sentence</button><span style="flex:1"></span>
+    <button class="mark ok" data-keep>Keep</button><button class="mark bad" data-undo>Undo</button></div>${err}</div>`;
+  return `<div class="fixbox"><b class="small">Which one sounds right?</b>
+    ${[0,1,2].map(n=>`<div class="w-row"><button class="play" data-say="${n}">▶ Version ${n+1}</button><span style="flex:1"></span><button class="mark" data-use="${n}">Use this one</button></div>`).join('')}
+    <div class="w-row"><input class="note typed" placeholder="Or type how it should sound, like kol-chih-seen" maxlength="40" value="${esc(st.typed||'')}"><button class="play" data-try>▶ Try</button><button class="mark" data-usetext>Use this one</button></div>
+    ${err}</div>`;
+}
+function wireFix(w,li){
+  const q=s=>li.querySelector(s), typed=q('.typed');
+  li.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>playSpan(`${API}/api/say?word=${encodeURIComponent(w.word)}&i=${b.dataset.say}&k=${encodeURIComponent(FIXKEY)}`,0,null,b));
+  li.querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>useVersion(w,{i:+b.dataset.use}));
+  if(typed){
+    typed.oninput=()=>{(fixState[w.word]=fixState[w.word]||{}).typed=typed.value};
+    const bad=()=>{const v=typed.value.trim(); if(!RESPELL_OK(v)){fixState[w.word]={...fixState[w.word],err:'Letters, spaces and hyphens only'}; drawWords(); return null} return v};
+    const tryBtn=q('[data-try]'); tryBtn.onclick=()=>{const v=bad(); if(v) playSpan(`${API}/api/say?word=${encodeURIComponent(w.word)}&text=${encodeURIComponent(v)}&k=${encodeURIComponent(FIXKEY)}`,0,null,tryBtn)};
+    q('[data-usetext]').onclick=()=>{const v=bad(); if(v) useVersion(w,{text:v})};
+  }
+  const hear=q('[data-hear]');
+  if(hear) hear.onclick=()=>{
+    const fx=MAN.fixes[w.word], p=(MAN.eps[fx.ep]?.patches||[]).find(x=>Math.abs(x.a-fx.a)<0.01); if(!p) return;
+    const a=mapT(fx.ep,p.a); playSpan(epSrc(fx.ep),a-2.5,a+p.len+1,hear);
+  };
+  const k=q('[data-keep]'); if(k) k.onclick=()=>{clipStop(); runJob(w.word,()=>api('/api/keep',{word:w.word}),'Fixing every episode…',()=>{setMark(w.word,'fixed'); keep.add(w.word)})};
+  const u=q('[data-undo]'); if(u) u.onclick=()=>{clipStop(); runJob(w.word,()=>api('/api/undo',{word:w.word}),'Undoing…',()=>{setMark(w.word,'bad'); keep.add(w.word)})};
+}
+function drawWords(){
+  const ul=$('#wlist'); ul.innerHTML='';
+  if(!FIXKEY){ul.innerHTML='<li class="small">Ask ciinkwia for your link.</li>'; wcount(); return}
+  ['todo','bad','all'].forEach(f=>$('#wf-'+f).setAttribute('aria-pressed',String(f===wfilter)));
+  const m=marks();
+  const list=WORDS.filter(w=>{const e=effMark(w); return wfilter==='all'||(wfilter==='bad'?e==='bad':(!e||keep.has(w.word)))});
+  if(!list.length) ul.innerHTML=`<li class="small">${wfilter==='todo'?'All words checked. Tap Send list.':'Nothing here.'}</li>`;
+  list.forEach(w=>{
+    const mk=effMark(w), fx=MAN.fixes[w.word], li=document.createElement('li'), trial=fx?.status==='trial', busy=!!fixState[w.word]?.busy;
+    li.className='word'+(mk==='ok'?' ok':mk==='bad'?' bad':mk==='fixed'?' fixed':'');
+    const marksRow=mk==='fixed'
+      ?`<span class="done-tag">Fixed</span><button class="linkbtn" data-undo>Undo</button>`
+      :trial?'':`<button class="mark ok" aria-pressed="${mk==='ok'}">OK</button><button class="mark bad" aria-pressed="${mk==='bad'}">Wrong</button>`;
+    li.innerHTML=`<div class="w-top"><span class="w-name">${esc(w.word)}</span><span class="w-say">${esc(w.say)}</span></div>
+      <div class="w-row">${w.clips.map((c,i)=>`<button class="play" data-i="${i}">▶ Ep ${esc(c.ep.slice(1))}</button>`).join('')}
+        <span style="flex:1"></span>${marksRow}</div>
+      ${(mk==='bad'||busy)&&!NOFIX.has(w.word)?fixBox(w):''}
+      ${fixState[w.word]?.note?`<span class="small">${esc(fixState[w.word].note)}</span>`:''}
+      ${mk==='bad'&&!trial&&!busy?`<input class="note" placeholder="None sound right? Leave a note" value="${esc(m[w.word]?.note||'')}">`:''}`;
+    li.querySelectorAll('.play[data-i]').forEach(b=>b.onclick=()=>{lastClip[w.word]=+b.dataset.i; playClip(w.clips[+b.dataset.i],b)});
+    const toggle=v=>{const nv=mk===v?null:v; setMark(w.word,nv); nv==='bad'?keep.add(w.word):keep.delete(w.word); drawWords()};
+    const okb=li.querySelector('.mark.ok[aria-pressed]'), badb=li.querySelector('.mark.bad[aria-pressed]');
+    if(okb) okb.onclick=()=>toggle('ok');
+    if(badb) badb.onclick=()=>toggle('bad');
+    const n=li.querySelector('.note:not(.typed)'); if(n) n.oninput=()=>setMark(w.word,'bad',n.value);
+    wireFix(w,li);
+    ul.appendChild(li);
+  });
+  wcount();
+}
+['todo','bad','all'].forEach(f=>$('#wf-'+f).onclick=()=>{wfilter=f; drawWords()});
+$('#w-send').onclick=async()=>{
+  const m=marks(), bad=WORDS.filter(w=>effMark(w)==='bad'), done=WORDS.filter(effMark).length, fixed=WORDS.filter(w=>effMark(w)==='fixed').length;
+  const text=`Pronunciation check: ${done} of ${WORDS.length} words checked, ${bad.length} wrong, ${fixed} fixed.\n\n`+
+    (bad.length?bad.map(w=>`- ${w.word}${m[w.word]?.note?' — '+m[w.word].note:''}`).join('\n'):'No wrong words.');
+  try{ if(navigator.share){await navigator.share({title:'Pronunciation check',text}); return} }catch(e){if(e.name==='AbortError') return}
+  try{await navigator.clipboard.writeText(text); $('#w-sent').textContent='Copied. Paste it in a text.'}
+  catch(e){$('#w-sent').textContent='Could not copy. Take a screenshot of the Wrong list.'}
+};
 
 /* ---------- listen ---------- */
 function drawEpisodes(){
-  const ul=$('#eps'); ul.innerHTML='';
+  const ul=$('#eps'); const savedTop={}; document.querySelectorAll('.tr').forEach(p=>{if(!p.hidden) savedTop[p.id.slice(3)]=p.scrollTop}); ul.innerHTML='';
   DATA.audio.forEach(a=>{
     const li=document.createElement('li'); li.className='ep';
     const heard=store.get('heard:'+a.id);
     const unit=DATA.episodes.find(e=>e.id===a.id);
     li.innerHTML=`<div class="ep-top"><div><div class="ep-num">EPISODE ${a.id.slice(1)}</div><div class="ep-title">${esc(a.title)}</div></div>
       <span class="ep-meta">${a.minutes} min ${heard?'<span class="done-tag">Listened</span>':''}</span></div>
-      <audio id="au-${a.id}" controls preload="none" src="${esc(a.file)}"></audio>
-      ${unit?`<button class="linkbtn" id="drill-${a.id}">Drill this unit →</button>`:`<button class="linkbtn" id="drill-${a.id}">Take the practice final →</button>`}`;
+      <audio id="au-${a.id}" controls preload="none" src="${esc(epSrc(a.id))}"></audio>
+      <div class="row">${unit?`<button class="linkbtn" id="drill-${a.id}">Drill this unit →</button>`:`<button class="linkbtn" id="drill-${a.id}">Take the practice final →</button>`}
+      <button class="linkbtn tbtn" aria-controls="tr-${a.id}">Transcript</button></div>
+      <div class="tr" id="tr-${a.id}" hidden></div>`;
     ul.appendChild(li);
     const au=li.querySelector('audio'), key='pos:'+a.id;
     au.addEventListener('loadedmetadata',()=>{const p=store.get(key); if(p&&p<au.duration-10) au.currentTime=p});
     let last=0; au.addEventListener('timeupdate',()=>{if(Math.abs(au.currentTime-last)>5){last=au.currentTime; store.set(key,au.currentTime)}});
     au.addEventListener('ended',()=>{store.set('heard:'+a.id,true); store.set(key,0); drawEpisodes()});
     au.addEventListener('play',()=>document.querySelectorAll('.ep audio').forEach(o=>{if(o!==au) o.pause()}));
-    li.querySelector('.linkbtn').onclick=()=>{showView('practice'); start(unit?a.id:'final')};
+    li.querySelector('#drill-'+a.id).onclick=()=>{showView('practice'); start(unit?a.id:'final')};
+    au.addEventListener('play',clipStop);
+    const tw=wirePanel(a.id,li,au); if(openTr.has(a.id)) tw.open(savedTop[a.id]);
   });
+}
+
+
+/* ---------- transcript (works without the key or the server) ---------- */
+let TRANS=null, transP=null, MANOK=false;
+const openTr=new Set(), rtOpen={}, rtState={}, follow={};
+const loadTrans=()=>transP||(transP=fetch('transcripts.json').then(r=>{if(!r.ok) throw new Error('bad'); return r.json()}).then(j=>{TRANS=j; return j}).catch(e=>{transP=null; throw e}));
+/* patched time -> original time. Inside a patch, answer the start of that sentence. */
+function mapBack(id,t){let d=0; for(const p of MAN.eps[id]?.patches||[]){const s=p.a+d, e=s+p.len; if(t<s) break; if(t<e) return p.a; d+=p.len-(p.b-p.a)} return t-d}
+function unitAt(list,t){let lo=0,hi=list.length-1,r=0; while(lo<=hi){const m=(lo+hi)>>1; if(list[m].a<=t){r=m; lo=m+1} else hi=m-1} return r}
+const auOf=id=>document.getElementById('au-'+id), panelOf=id=>document.getElementById('tr-'+id);
+function nowTime(id){const au=auOf(id); return au.currentTime||(au.readyState===0?(store.get('pos:'+id)||0):0)}
+function scrollToRow(pn,row,smooth){if(!row) return; pn.scrollTo({top:Math.max(0,row.offsetTop-(pn.clientHeight-row.offsetHeight)/2),behavior:smooth?'smooth':'auto'})}
+/* highlight the sentence being played; scroll to it unless she scrolled by hand in the last 8 s */
+function syncPanel(id,force,noScroll){
+  const pn=panelOf(id), f=follow[id]; if(!pn||pn.hidden||!TRANS||!f) return;
+  const list=TRANS[id]||[]; if(!list.length) return;
+  const idx=unitAt(list,mapBack(id,nowTime(id))), manual=Date.now()<f.manualUntil, back=pn.querySelector('.back');
+  const changed=idx!==f.idx||force;
+  if(changed){
+    const old=pn.querySelector('.ts.now'); if(old) old.classList.remove('now');
+    const row=pn.querySelector(`.u[data-i="${list[idx].i}"] .ts`); if(row) row.classList.add('now');
+    f.idx=idx;
+  }
+  if(back) back.hidden=!manual;
+  if(!noScroll&&!manual&&(changed||f.wasManual)){scrollToRow(pn,pn.querySelector('.ts.now'),!force); f.wasManual=false}
+  if(manual) f.wasManual=true;
+}
+function renderPanel(id){
+  const pn=panelOf(id); if(!pn||!TRANS) return;
+  const keep=pn.scrollTop, list=TRANS[id]||[], can=!!FIXKEY&&MANOK;
+  pn.innerHTML=list.map(u=>{
+    const key=id+':'+u.i, rt=MAN.retakes?.[key], st=rtState[key]||{};
+    const kept=rt?.status==='kept', trial=rt?.status==='trial';
+    let box='';
+    if(can&&(st.busy||st.err||trial||rtOpen[key])){
+      if(st.busy) box=`<div class="rtbox"><span class="small" data-rbusy="${esc(key)}">${esc(st.busy)}</span></div>`;
+      else if(trial) box=`<div class="rtbox"><span class="small">New version is ready.</span><div class="w-row"><button class="play" data-hear>▶ Hear new version</button><span style="flex:1"></span><button class="mark ok" data-keep>Keep</button><button class="mark bad" data-undo>Undo</button></div>${st.err?`<span class="small" style="color:var(--bad)">${esc(st.err)}</span>`:''}</div>`;
+      else box=`<div class="rtbox"><span class="small">Sounds wrong? Re-record this sentence</span><div class="w-row"><button class="mark" data-retake>Re-record</button></div>${st.err?`<span class="small" style="color:var(--bad)">${esc(st.err)}</span>`:''}</div>`;
+    }
+    return `<div class="u" data-i="${u.i}">${u.h?`<div class="th">${esc(u.h)}</div>`:''}<div class="ts"><span class="tt">${esc(u.text)}</span>${can&&kept&&!st.busy?'<span class="done-tag">re-recorded</span><button class="linkbtn" data-undo>Undo</button>':''}${can?'<button class="more" data-more aria-label="Re-record options">⋯</button>':''}</div>${box}</div>`;
+  }).join('')+'<button class="btn back" hidden>Back to now</button>';
+  pn.scrollTop=keep;
+  const f=follow[id]; if(f) f.idx=-1;
+  syncPanel(id,true,true);
+}
+async function runRetake(id,i,path){
+  const key=id+':'+i;
+  rtState[key]={busy:path==='/api/retake'?'Re-recording… about 20 seconds':path.endsWith('keep')?'Keeping…':'Undoing…'}; renderPanel(id);
+  try{
+    const r=await api(path,{ep:id,unit:i});
+    await pollJob(r.job,s=>{const el=document.querySelector(`[data-rbusy="${CSS.escape(key)}"]`); if(el) el.textContent=s});
+    await refresh(); rtState[key]={}; if(path==='/api/retake') rtOpen[key]=true;
+  }catch(e){rtState[key]={err:e.message==='gone'?null:failText(e)}; await refresh()}
+  renderPanel(id);
+}
+function wirePanel(id,li,au){
+  const pn=li.querySelector('.tr'), btn=li.querySelector('.tbtn'), f=follow[id]={manualUntil:0,idx:-1,wasManual:false,timer:null};
+  const open=async(restoreTop)=>{
+    openTr.add(id); btn.textContent='Hide transcript'; pn.hidden=false; pn.textContent='Loading…';
+    try{await loadTrans(); renderPanel(id); if(restoreTop!=null) pn.scrollTop=restoreTop; else syncPanel(id,true)}
+    catch(e){pn.textContent='Could not load the transcript.'}
+  };
+  btn.onclick=()=>{if(openTr.has(id)){openTr.delete(id); pn.hidden=true; btn.textContent='Transcript'} else open()};
+  const manual=()=>{f.manualUntil=Date.now()+8000; f.wasManual=true; const b=pn.querySelector('.back'); if(b) b.hidden=false; clearTimeout(f.timer); f.timer=setTimeout(()=>{if(!au.paused) syncPanel(id,true)},8100)};
+  ['wheel','touchmove','pointerdown'].forEach(ev=>pn.addEventListener(ev,manual,{passive:true}));
+  pn.addEventListener('click',e=>{
+    const u=e.target.closest('.u'); if(!u) return;
+    const list=TRANS[id]||[], un=list.find(x=>x.i===+u.dataset.i); if(!un) return;
+    if(e.target.closest('.back')) return;
+    if(e.target.closest('[data-more]')){const k=id+':'+un.i; rtOpen[k]=!rtOpen[k]; renderPanel(id); return}
+    if(e.target.closest('[data-retake]')){runRetake(id,un.i,'/api/retake'); return}
+    if(e.target.closest('[data-keep]')){runRetake(id,un.i,'/api/retake/keep'); return}
+    if(e.target.closest('[data-undo]')){runRetake(id,un.i,'/api/retake/undo'); return}
+    const hear=e.target.closest('[data-hear]');
+    if(hear){
+      const rt=MAN.retakes?.[id+':'+un.i], p=rt&&(MAN.eps[id]?.patches||[]).find(x=>Math.abs(x.a-rt.a)<0.01); if(!p) return;
+      const a=mapT(id,p.a); playSpan(epSrc(id),a-1,a+p.len+0.5,hear); return;
+    }
+    if(e.target.closest('button')) return;
+    f.manualUntil=0; // tapping a sentence jumps there and follows again
+    const t=mapT(id,un.a)+0.05, go=()=>{au.currentTime=t; au.play().catch(()=>{}); syncPanel(id,true)};
+    clipStop();
+    if(au.readyState===0){au.preload='auto'; au.addEventListener('loadedmetadata',go,{once:true}); au.load()} else go();
+  });
+  pn.addEventListener('click',e=>{if(e.target.closest('.back')){f.manualUntil=0; syncPanel(id,true)}});
+  au.addEventListener('timeupdate',()=>syncPanel(id));
+  au.addEventListener('seeked',()=>syncPanel(id,true));
+  au.addEventListener('play',()=>{f.manualUntil=0; syncPanel(id,true)});
+  return {open};
 }
 
 /* ---------- practice ---------- */
@@ -261,8 +587,13 @@ function finish(){
   $('#again').onclick=()=>start(mode);
 }
 
-showView(location.hash==='#practice'?'practice':'listen');
-fetch('quiz-data.json').then(r=>r.json()).then(d=>{DATA=d; drawEpisodes(); drawPicker(); start('final')})
+showView(viewFromHash());
+const manP=loadManifest(); // asked first; the page waits up to 1.2 s for it, then draws and redraws when it arrives
+manP.then(redrawAll);
+fetch('quiz-data.json').then(r=>r.json()).then(async d=>{DATA=d; await Promise.race([manP,new Promise(s=>setTimeout(s,1200))]); drawEpisodes(); drawPicker(); start('final');
+    if(!FIX_ON) return;
+    return fetch('words.json').then(r=>r.json()).then(w=>{WORDS=w; drawWords()})
+      .catch(()=>{$('#w-count').textContent='Could not load the words. Reload the page to try again.'})})
   .catch(()=>{$('#where').textContent='Could not load the questions. Reload the page to try again.'});
 </script>
 </html>
